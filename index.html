@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Мозг бота</title>
+</head>
+<body>
+    <!-- БЕЛЫЙ ЭКРАН, НИЧЕГО НЕТ -->
+    
+    <script>
+    // ===== КОНФИГ =====
+    const TOKEN = 'ВАШ_ТОКЕН_БОТА';
+    let lastUpdateId = 0;
+    
+    // ===== ОТПРАВКА СООБЩЕНИЯ =====
+    async function sendMessage(chatId, text) {
+        await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({chat_id: chatId, text: text})
+        });
+    }
+    
+    // ===== ЛОГИКА БОТА =====
+    async function handleMessage(msg) {
+        const chatId = msg.chat.id;
+        const text = msg.text || '';
+        const userName = msg.from.first_name || 'Друг';
+        
+        let reply = '';
+        
+        if (text === '/start') {
+            reply = `Привет, ${userName}! 👋`;
+        } else if (text.toLowerCase() === 'привет') {
+            reply = `Привет-привет, ${userName}! 😊`;
+        } else {
+            reply = `Ты написал: "${text}"`;
+        }
+        
+        await sendMessage(chatId, reply);
+    }
+    
+    // ===== СЛУШАЕМ СООБЩЕНИЯ (Long Polling) =====
+    async function listen() {
+        while (true) {
+            try {
+                const url = `https://api.telegram.org/bot${TOKEN}/getUpdates?timeout=30&offset=${lastUpdateId + 1}`;
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.result && data.result.length > 0) {
+                    for (const update of data.result) {
+                        lastUpdateId = update.update_id;
+                        if (update.message) {
+                            await handleMessage(update.message);
+                        }
+                    }
+                }
+            } catch (e) {
+                console.log('Ошибка:', e);
+            }
+        }
+    }
+    
+    // ===== ЗАПУСК =====
+    console.log('🤖 Бот запущен на HTML-странице!');
+    listen();
+    </script>
+</body>
+</html>
